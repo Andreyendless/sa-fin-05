@@ -1,0 +1,34 @@
+@startuml
+title Подтверждение оплаты после одобрения
+hide footbox
+skinparam monochrome true
+skinparam shadowing false
+scale 1.75
+actor "Покупатель" as Buyer
+participant "Чекаут\nпартнёра" as Checkout
+box "Сервис рассрочки · C2 A"
+    participant "Встраиваемый\nвеб-блок" as Block
+    participant "Сервер\nрассрочки" as Server
+    database "Хранилище\nопераций" as Store
+end box
+participant "Профиль\nклиента" as Profile
+participant "Банки-\nпартнёры" as Bank
+participant "Платёжный\nконтур" as Payment
+
+
+autonumber 36
+group Продолжение ветки одобрения
+        ref over Checkout, Payment: Оплата заказа действующим платёжным процессом
+        Payment ->> Checkout: Сообщить подтверждённый результат оплаты\n[Async* · 7] ссылка на заказ и результат оплаты
+        Checkout -> Server: Передать подтверждение оплаты\n[Sync* · 3] id заказа, id операции,\nидентификатор результата, статус оплаты
+        Server -> Store: Зафиксировать оплату и событие воронки один раз\n[Sync · 8] id заказа, id операции, результат оплаты
+        Store --> Server: Результат сохранён\n[Sync · 8]
+        Server --> Checkout: Подтвердить получение результата\n[Sync* · 3] id заказа
+        Block -> Server: Получить итог оформления\n[Sync · 4] id операции и id заказа
+        Server -> Store: Прочитать подтверждённый результат\n[Sync · 8] id операции
+        Store --> Server: Оплата подтверждена\n[Sync · 8] результат оплаты
+        Server --> Block: Вернуть подтверждённый статус заказа\n[Sync · 4] id заказа, оплата подтверждена
+        Block --> Buyer: Показать «Заказ оплачен» в чекауте\n[UI · 1]
+    end
+
+@enduml

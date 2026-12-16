@@ -1,0 +1,41 @@
+@startuml
+title Решение банка и проверка заказа
+hide footbox
+skinparam monochrome true
+skinparam shadowing false
+scale 1.75
+actor "Покупатель" as Buyer
+participant "Чекаут\nпартнёра" as Checkout
+box "Сервис рассрочки · C2 A"
+    participant "Встраиваемый\nвеб-блок" as Block
+    participant "Сервер\nрассрочки" as Server
+    database "Хранилище\nопераций" as Store
+end box
+participant "Профиль\nклиента" as Profile
+participant "Банки-\nпартнёры" as Bank
+participant "Платёжный\nконтур" as Payment
+
+
+autonumber 23
+Bank ->> Server: Передать результат банковской проверки\n[Async* · 6] идентификатор заявки или корреляция,\nрешение и итоговые условия при одобрении
+Server -> Store: Зафиксировать решение банка\n[Sync · 8] id операции, статус и итоговые условия при наличии
+Block -> Server: Запросить текущее состояние\n[Sync · 4] id операции и id заказа
+Server -> Store: Прочитать состояние заявки\n[Sync · 8] id операции
+Store --> Server: Решение банка и итоговые условия при наличии\n[Sync · 8]
+
+alt Банк одобрил заявку
+    Server --> Block: Одобрено, итоговые условия\n[Sync · 4] решение, срок, ставка при наличии, ежемесячный платёж
+    Block --> Buyer: Показать итоговые условия\n[UI · 1]
+
+    group Завершение в чекауте и подтверждение оплаты
+        Server -> Checkout: Проверить сумму и бронь перед завершением\n[Sync* · 3] id заказа и ссылка на бронь
+        Checkout --> Server: Вернуть актуальную сумму и состояние брони\n[Sync* · 3] сумма, признак действующей брони
+        Server -> Checkout: Сообщить готовность оформления к оплате\n[Sync* · 3] id заказа, id операции, состояние оформления
+        Checkout --> Server: Подтвердить приём состояния\n[Sync* · 3] id заказа
+    end
+else 2. Банк отказал
+    Server --> Block: Отказ по рассрочке, в пределах разрешённых полей\n[Sync · 4] id операции, статус отказа
+    Block --> Buyer: Показать отказ в чекауте\n[UI · 1] заказ по рассрочке не завершён
+end
+
+@enduml

@@ -1,0 +1,132 @@
+@startuml
+title FIN-05 · ОМ-3 · Рассрочка в чекауте
+hide footbox
+skinparam monochrome true
+skinparam shadowing false
+
+actor "Покупатель" as Buyer
+participant "Демочекаут" as Checkout
+box "Сервис рассрочки · C2 A"
+    participant "Веб-блок" as Widget
+    participant "Сервер" as Server
+    database "БД операций" as Store
+end box
+participant "Имитация\nпрофиля" as Profile
+participant "Имитация\nбанка" as Bank
+participant "Имитация\nоплаты" as Payment
+
+group Предложение, согласие и заявка
+    Buyer -> Checkout: Открыть свой заказ
+    Checkout -> Server: Передать контекст заказа и брони
+    Server --> Checkout: Вернуть order_id
+    Checkout -> Widget: Загрузить блок с контекстом заказа
+    Widget -> Server: Получить предложение и поля формы
+    Server -> Profile: Получить разрешённое имя по buyer_ref
+    Profile --> Server: Имя для подстановки
+    Server --> Widget: Банк, срок, ставка при наличии, платёж и имя
+    Widget --> Buyer: Показать предложение и форму
+    Buyer -> Widget: Дополнить форму и дать отдельное согласие
+    Buyer -> Widget: Подтвердить условия и отправить заявку
+    Widget -> Server: Начать оформление (order_id, operation_id, предложение, согласие)
+    Server -> Store: Сохранить заявку, согласие, условия и команду отправки один раз
+    Store --> Server: AWAITING_BANK
+    Server ->> Bank: Передать заявку с operation_id
+    alt Ответ о приёме получен
+        Server --> Widget: Ожидаем решение банка
+    else Ответ о приёме потерян
+        Widget -> Server: Получить статус с теми же order_id и operation_id
+        Server -> Store: Прочитать исходную операцию
+        Store --> Server: Текущее состояние
+        Server --> Widget: Вернуть статус существующей заявки
+    end
+    Widget --> Buyer: Показать текущее состояние
+end
+
+group Решение банка и итоговые условия
+    Bank ->> Server: Решение и итоговые условия при одобрении
+    Server -> Store: Зафиксировать решение и итоговую версию
+    Widget -> Server: Получить статус по order_id и operation_id
+    Server -> Store: Прочитать состояние и снимки условий
+    Store --> Server: Решение и условия
+    alt Банк отказал
+        Server --> Widget: DECLINED
+        Widget --> Buyer: Банк не одобрил рассрочку
+    else Банк одобрил и условия совпали
+        Server --> Widget: APPROVED и итоговые условия
+        Widget --> Buyer: Показать условия и переход к оплате
+    else Банк одобрил и условия изменились
+        Server --> Widget: RECONFIRM_REQUIRED, отличия и итоговая версия
+        Widget --> Buyer: Показать изменения и запросить подтверждение
+        alt Покупатель подтвердил итоговые условия
+            Buyer -> Widget: Подтвердить новые условия
+            Widget -> Server: Подтвердить текущую итоговую версию
+            Server -> Store: Сохранить версию и время подтверждения
+            Server --> Widget: APPROVED
+            Widget --> Buyer: Показать переход к оплате
+        else Покупатель ещё не подтвердил условия
+            note over Widget, Server
+              Переход к оплате закрыт.
+              Сервер отклоняет команду из старой вкладки.
+            end note
+        end
+    end
+end
+
+opt Операция в APPROVED, итоговые условия подтверждены
+    Buyer -> Widget: Перейти к оплате
+    Widget -> Server: Запросить готовность к оплате
+    Server -> Checkout: Сверить сумму, валюту и бронь заказа
+    alt Чекаут не ответил за 3 секунды
+        Server -> Store: Записать CHECKOUT_CHECK_TIMEOUT
+        Server --> Widget: Повторить проверку этой операции
+        Widget --> Buyer: Не удалось проверить заказ. Повторить проверку
+    else Чекаут ответил
+        Checkout --> Server: Актуальная сумма, валюта и состояние брони
+        Server -> Store: Сохранить результат проверки заказа
+        alt Сумма или валюта изменились либо исходная бронь недействительна
+            Server -> Store: ORDER_BLOCKED
+            Server --> Widget: Запретить переход к оплате
+            Widget --> Buyer: Показать причину и возврат к заказу
+        else Сумма и валюта совпали, исходная бронь действует
+            Server -> Store: Сохранить READY_TO_PAY и время готовности
+            Server -> Checkout: Передать готовность по external_order_ref и operation_id
+            Checkout --> Server: Принять разрешение на оплату для операции
+            Server --> Widget: Открыть шаг оплаты в том же чекауте
+            Buyer -> Checkout: Оплатить
+            Checkout -> Checkout: Проверить текущий заказ и бронь перед стартом
+            alt К началу оплаты заказ или бронь изменились
+                Checkout -> Server: Сообщить блокировку по операции
+                Server -> Store: ORDER_BLOCKED
+                Checkout --> Buyer: Показать причину, платёж не начат
+            else Заказ и бронь актуальны
+                Checkout ->> Payment: Начать демоплатёж один раз
+                Checkout --> Buyer: Оплата ещё не подтверждена
+                Payment ->> Checkout: Подтвердить оплату и передать payment_result_ref
+                Checkout -> Server: Передать подтверждение с external_order_ref и operation_id
+                alt Первое валидное подтверждение
+                    Server -> Store: Сохранить результат и PAYMENT_CONFIRMED одной транзакцией
+                    Store --> Server: PAID
+                    Server --> Checkout: Подтверждение принято
+                else Точный повтор принятого подтверждения
+                    Server -> Store: Прочитать существующий результат
+                    Store --> Server: PAID
+                    Server --> Checkout: Вернуть тот же результат
+                else Данные не совпали с операцией или разрешением
+                    Server -> Store: Записать код расхождения
+                    Server --> Checkout: Подтверждение отклонено
+                end
+                Widget -> Server: Получить итог оформления
+                Server -> Store: Прочитать факт оплаты
+                Store --> Server: Сохранённое состояние
+                alt Оплата подтверждена в БД
+                    Server --> Widget: PAID
+                    Widget --> Buyer: Заказ оплачен
+                else Подтверждение не сохранено
+                    Server --> Widget: Вернуть текущий статус
+                    Widget --> Buyer: Оплата ещё не подтверждена
+                end
+            end
+        end
+    end
+end
+@enduml
