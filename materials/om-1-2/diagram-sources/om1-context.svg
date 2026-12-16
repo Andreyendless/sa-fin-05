@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3300" height="2040" viewBox="0 0 3300 2040" role="img" aria-labelledby="context-title">
+  <title id="context-title">Рассрочка на чекауте партнёра</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 42 42" refX="42" refY="21"
+            markerWidth="42" markerHeight="42" markerUnits="userSpaceOnUse"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 42 21 L 0 42 Z" fill="#465569"/>
+    </marker>
+  </defs>
+
+  <rect width="3300" height="2040" fill="#ffffff"/>
+  <g fill="#f0f4f7" stroke="#375e78" stroke-width="6">
+    <rect id="buyer" x="1275" y="195" width="750" height="225" rx="31"/>
+    <rect id="checkout" x="60" y="660" width="705" height="375" rx="31"/>
+    <rect id="installment-service" x="1200" y="705" width="900" height="405" rx="31" fill="#dcebf5"/>
+    <rect id="partner-banks" x="2535" y="660" width="705" height="375" rx="31"/>
+    <rect id="customer-profile" x="60" y="1455" width="705" height="330" rx="31"/>
+    <rect id="payment-process" x="2535" y="1455" width="705" height="330" rx="31"/>
+  </g>
+
+  <g fill="none" stroke="#465569" stroke-width="6" marker-end="url(#arrow)">
+    <path d="M 1650 420 V 705" marker-start="url(#arrow)"/>
+    <path d="M 765 795 H 1200"/>
+    <path d="M 1200 990 H 765"/>
+    <path d="M 2100 795 H 2535"/>
+    <path d="M 2535 990 H 2100"/>
+    <path d="M 1200 1065 H 960 V 1620 H 765" marker-start="url(#arrow)"/>
+    <path d="M 2100 1065 H 2325 V 1620 H 2535" marker-start="url(#arrow)"/>
+  </g>
+
+  <g fill="#183047" font-family="Arial, Helvetica, sans-serif">
+    <text x="1650" y="105" text-anchor="middle" font-size="72" font-weight="700">Рассрочка на чекауте партнёра</text>
+    <g text-anchor="middle" font-size="60">
+      <text x="1650" y="328">Покупатель</text>
+      <text x="412.5" y="829">Чекаут партнёра<tspan x="412.5" dy="78">Существующая система</tspan></text>
+      <text x="1650" y="850">Сервис рассрочки<tspan x="1650" dy="78">Встроенный блок</tspan><tspan x="1650" dy="78">и оформление</tspan></text>
+      <text x="2887.5" y="829">Банки-партнёры<tspan x="2887.5" dy="78">Решение и оформление</tspan></text>
+      <text x="412.5" y="1602">Профиль клиента<tspan x="412.5" dy="78">Существующая система</tspan></text>
+      <text x="2887.5" y="1602">Платёжный процесс<tspan x="2887.5" dy="78">Существующий контур</tspan></text>
+    </g>
+    <g font-size="48">
+      <text x="1710" y="531">Действия, условия<tspan x="1710" dy="78">и статусы</tspan></text>
+      <text x="982.5" y="755" text-anchor="middle">Заказ и бронь</text>
+      <text x="982.5" y="948" text-anchor="middle">Статус заказа</text>
+      <text x="2317.5" y="755" text-anchor="middle">Заявка</text>
+      <text x="2317.5" y="948" text-anchor="middle">Решение, условия</text>
+      <text x="1005" y="1292">Разрешённые<tspan x="1005" dy="78">данные</tspan></text>
+      <text x="2275" y="1289" text-anchor="end">Статусы оплаты<tspan x="2275" dy="78">и возврата</tspan></text>
+    </g>
+  </g>
+</svg>
+

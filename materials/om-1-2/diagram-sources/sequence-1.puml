@@ -1,0 +1,36 @@
+@startuml
+title Условия и согласие
+hide footbox
+skinparam monochrome true
+skinparam shadowing false
+scale 1.75
+actor "Покупатель" as Buyer
+participant "Чекаут\nпартнёра" as Checkout
+box "Сервис рассрочки · C2 A"
+    participant "Встраиваемый\nвеб-блок" as Block
+    participant "Сервер\nрассрочки" as Server
+    database "Хранилище\nопераций" as Store
+end box
+participant "Профиль\nклиента" as Profile
+participant "Банки-\nпартнёры" as Bank
+participant "Платёжный\nконтур" as Payment
+
+
+autonumber 1
+group Условия рассрочки и подтверждение покупателем
+    Buyer -> Checkout: Открыть чекаут с заказом\n[UI · триггер в системе партнёра]
+    Checkout -> Server: Передать контекст\n[Sync* · 3] партнёр, заказ, сумма, бронь
+    Server --> Checkout: Принят контекст заказа\n[Sync* · 3]
+    Checkout -> Block: Загрузить встроенный блок\n[Sync · 2] ссылка на контекст заказа
+    Block -> Server: Запросить предложения и данные для формы\n[Sync · 4] ссылка на контекст заказа
+    Server -> Profile: Запросить разрешённые сведения\n[Sync* · 5] ссылка на профиль
+    Profile --> Server: Разрешённые сведения для подстановки\n[Sync* · 5]
+    Server --> Block: Доступные предложения и разрешённые поля\n[Sync · 4] банк, срок, ставка при наличии, ежемесячный платёж
+    Block --> Buyer: Показать условия и заполненные поля\n[UI · 1]
+
+    Buyer -> Block: Выбрать предложение и дополнить данные\n[UI · 1] выбранные условия, недостающие поля
+    Buyer -> Block: Дать отдельное информированное согласие\n[UI · 1] факт согласия
+    Buyer -> Block: Подтвердить выбранные условия одним действием\n[UI · 1]
+end
+
+@enduml
